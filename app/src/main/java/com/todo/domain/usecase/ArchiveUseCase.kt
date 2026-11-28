@@ -1,4 +1,4 @@
-package com.todo.domain.usecase
+﻿package com.todo.domain.usecase
 
 import com.todo.data.local.datastore.ArchivePreferences
 import com.todo.data.local.entity.DailyStatsEntity
@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.firstOrNull
  * [ArchivePreferences.lastArchiveDateFlow] 门控，保证每个逻辑日只跑一次）：
  *
  * 1. **补齐缺失的历史统计**：只补当天没有记录的日子，绝不覆盖已有记录。
- *    这条规则不能改成"全部重算"：超过 7 天的待办会被清理掉，那时重算只会把历史数字算成 0。
+ *    这条规则不能改成"全部重算"：超过保留期的待办会被清理掉，那时重算只会把历史数字算成 0。
  * 2. **结清到期的预留待办**：截止日已到（含今天）、仍未完成的，要按**未完成**计入截止日那一天。
  *    那一天的行在当天就写过了（当时它还是预留、被排除在外），所以这一步必须**覆盖重算**，
  *    不能走第 1 步那条"只补缺"的路。

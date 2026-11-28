@@ -61,6 +61,20 @@ object DateUtils {
         return "${date.year}.${date.monthValue}.${date.dayOfMonth}"
     }
 
+    /**
+     * 时间戳（毫秒，系统时区）→ 点分日期。
+     *
+     * 回收站按"删除时间"分组，那个时间是 `deletedAt` 的时间戳；分组标题也要和全站一样用点分写法
+     * （`2026.11.28` 而不是 `2026年11月28日`），所以这里先把时间戳落到本地日期再交给 [formatDotDate]。
+     */
+    fun formatDotDate(timestamp: Long): String =
+        formatDotDate(
+            java.time.Instant.ofEpochMilli(timestamp)
+                .atZone(java.time.ZoneId.systemDefault())
+                .toLocalDate()
+                .toString()
+        )
+
     fun getChineseDayOfWeek(dateStr: String): String {
         val date = LocalDate.parse(dateStr, dateFormatter)
         return when (date.dayOfWeek) {

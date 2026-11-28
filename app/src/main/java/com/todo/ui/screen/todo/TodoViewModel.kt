@@ -236,8 +236,13 @@ class TodoViewModel @Inject constructor(
         if (visible) {
             noteEdited = false
         } else {
-            val draft = _uiState.value.noteContent
-            viewModelScope.launch { notePreferences.setContent(draft) }
+            // 只有用户真的改过才写回：没敲过字时面板里的文本就是存储里那份（或冷启动时尚未到的空串），
+            // 无条件写回等于把那句"没改就别动存储"的保护白白丢掉 ——
+            // 冷启动时 DataStore 还没读到、用户点开又立刻关掉，就会把已存的备注清成空串。
+            if (noteEdited) {
+                val draft = _uiState.value.noteContent
+                viewModelScope.launch { notePreferences.setContent(draft) }
+            }
             noteEdited = false
         }
         _uiState.update { it.copy(noteSheetVisible = visible) }

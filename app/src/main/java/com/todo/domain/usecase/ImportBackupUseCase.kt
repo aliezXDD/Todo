@@ -8,6 +8,7 @@ import com.todo.data.local.entity.PresetEntity
 import com.todo.data.repository.PresetRepository
 import com.todo.data.repository.StatsRepository
 import com.todo.domain.model.BackupData
+import com.todo.util.DateUtils
 import javax.inject.Inject
 
 /**
@@ -24,11 +25,16 @@ import javax.inject.Inject
  *
  * 完成统计是"每天一行、以日期为主键"，写入即覆盖同一天；跨天归档只补缺不重算，
  * 所以导进来的历史数字不会被随后的归档抹掉（见 `ArchiveUseCase`）。
+ *
+ * 只有**今天**那一行例外：导入完立刻用本机今天的真实清单重算一次。备份里的"今天"是导出那台设备
+ * 上的数字，与本机今天的清单不一定对得上；不重算的话，统计页今天那根柱子和今天的待办列表会互相矛盾
+ * （要等下一次勾选或跨天才自愈）。
  */
 class ImportBackupUseCase @Inject constructor(
     private val presetRepository: PresetRepository,
     private val statsRepository: StatsRepository,
     private val notePreferences: NotePreferences,
+    private val refreshDailyStats: RefreshDailyStatsUseCase,
     private val database: AppDatabase
 ) {
     suspend operator fun invoke(data: BackupData) {
@@ -51,6 +57,10 @@ class ImportBackupUseCase @Inject constructor(
                     }
                 )
             }
+        }
+        // 今天那一行用本机的清单重算（见类注释末尾）；事务外做，读的是已经提交的数据
+        if (data.dailyStats != null) {
+            refreshDailyStats(DateUtils.today())
         }
         data.note?.let { note -> notePreferences.setContent(note) }
     }

@@ -95,8 +95,7 @@ fun DataManagementScreen(
 
                 ActionCard(
                     title = "导出数据",
-                    // 名字叫"数据"但只含这三样：把范围写在卡片上，免得以为连待办一起备份了
-                    caption = "导出「预设 + 完成统计 + 备注」（不含待办）",
+                    caption = "包含预设、完成统计、备注",
                     onClick = {
                         exportLauncher.launch("todo-backup-${DateUtils.today()}.json")
                     }
@@ -104,7 +103,7 @@ fun DataManagementScreen(
 
                 ActionCard(
                     title = "导入数据",
-                    caption = "从备份文件恢复，只覆盖文件里有的那几项",
+                    caption = "选择本地备份文件以覆盖导入",
                     onClick = {
                         // 不限 mime：有的文件管理器把 .json 报成 application/octet-stream，
                         // 按类型过滤会让用户根本选不到自己的备份。格式对不对由解析那一步判断

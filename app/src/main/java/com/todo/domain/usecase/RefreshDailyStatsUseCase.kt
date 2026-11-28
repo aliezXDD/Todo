@@ -1,4 +1,4 @@
-package com.todo.domain.usecase
+﻿package com.todo.domain.usecase
 
 import androidx.room.withTransaction
 import com.todo.data.local.AppDatabase
@@ -18,7 +18,7 @@ import javax.inject.Inject
  *
  * **读与写在同一个事务里**：先数一遍当天的待办、再写一行统计，如果中间插进另一次写入
  * （例如手速很快地连点两个勾选），就可能数到"只完成了一部分"的中间状态，把偏小的数字写进统计。
- * 而这个偏小的数字**不会被修正**（归档逻辑刻意只补缺失的日子，不覆盖已有记录——超过 7 天的待办
+ * 而这个偏小的数字**不会被修正**（归档逻辑刻意只补缺失的日子，不覆盖已有记录——超过保留期的待办
  * 会被清理掉，那时重算反而会算成 0），而"累计完成数/累计全部完成/平均完成率"都是全历史口径，
  * 于是这个错值会被永久累计进去。放进事务后，数出来的与写进去的必然是同一批数据。
  *

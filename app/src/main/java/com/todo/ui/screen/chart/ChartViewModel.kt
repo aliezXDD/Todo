@@ -120,11 +120,25 @@ class ChartViewModel @Inject constructor(
         }
     }
 
+    /**
+     * 连续几天"全部完成"，从今天往回数。
+     *
+     * **今天还没开始算账**（今天一条待办都没加，统计里没有这一行、或行里 totalCount = 0）时从昨天起算：
+     * 否则每天凌晨刚过、用户还没添加待办的那段时间里，这里会显示 0 天，把昨天为止的连续记录抹掉。
+     * 只看**今天**这一个例外：昨天也是空的就真的断了（休息一天不算连续，这一条与图表、
+     * 「累计全部完成」的口径一致）。
+     */
     private fun calculateConsecutiveFullCompletionDays(stats: List<DailyStats>, today: String): Int {
         if (stats.isEmpty()) return 0
         val byDate = stats.associateBy { it.date }
-        var count = 0
+
         var offset = 0
+        val todayStats = byDate[today]
+        if (todayStats == null || todayStats.totalCount == 0) {
+            offset = 1
+        }
+
+        var count = 0
         while (true) {
             val date = DateUtils.daysBefore(today, offset)
             val day = byDate[date] ?: break

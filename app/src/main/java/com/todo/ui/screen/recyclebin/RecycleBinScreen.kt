@@ -1,4 +1,4 @@
-package com.todo.ui.screen.recyclebin
+﻿package com.todo.ui.screen.recyclebin
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
@@ -57,8 +57,6 @@ import com.todo.ui.theme.Neumorph
 import com.todo.ui.theme.NeumorphElevation
 import com.todo.ui.theme.NeumorphShapes
 import com.todo.util.DateUtils
-import java.time.Instant
-import java.time.ZoneId
 
 @Composable
 fun RecycleBinScreen(
@@ -70,7 +68,7 @@ fun RecycleBinScreen(
     // 顶栏动作统一用主题色，不再硬编码（原来浅/深色各写死一个色值，与全局字色体系脱节）
     val topActionColor = MaterialTheme.colorScheme.secondary
     val groupedItems = remember(uiState.items) {
-        uiState.items.groupBy { formatGroupDate(it.deletedAt) }
+        uiState.items.groupBy { DateUtils.formatDotDate(it.deletedAt) }
     }
     val selectedItems = remember(uiState.items, uiState.selectedIds) {
         uiState.items.filter { it.id in uiState.selectedIds }
@@ -277,7 +275,7 @@ private fun RecycleBinRow(
                     style = MaterialTheme.typography.bodyLarge
                 )
                 Text(
-                    text = remember(item.originalDate) { "原日期：${formatOriginalDate(item.originalDate)}" },
+                    text = remember(item.originalDate) { "原日期：${DateUtils.formatDotDate(item.originalDate)}" },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.secondary
                 )
@@ -339,14 +337,4 @@ private fun RecycleBinRow(
     }
 }
 
-private fun formatGroupDate(timestamp: Long): String {
-    val date = Instant.ofEpochMilli(timestamp).atZone(ZoneId.systemDefault()).toLocalDate()
-    return "${date.year}年${date.monthValue}月${date.dayOfMonth}日"
-}
-
-private fun formatOriginalDate(date: String): String {
-    val parts = date.split("-")
-    if (parts.size != 3) return date
-    return "${parts[0]}年${parts[1].toInt()}月${parts[2].toInt()}日"
-}
 

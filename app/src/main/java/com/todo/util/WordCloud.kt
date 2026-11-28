@@ -13,7 +13,7 @@ import androidx.compose.runtime.Immutable
  *    词表不是白名单，用户自己写的短句（"交房租""给妈妈打电话"）也能进词云。
  *
  * 排序：次数降序、同次数按字典序（保证同一批数据每次渲染顺序一致，不会来回跳）。
- * 次数 ≥ [MinCount] 的词不足 [MaxWords] / 2 时，放宽到 1 次补齐 —— 否则刚开始记待办的头几天
+ * 次数 ≥ [MinCount] 的词不足 [MaxWords] 时，放宽到 1 次补齐 —— 否则刚开始记待办的头几天
  * 整个词云会是空的。
  */
 object WordCloud {
@@ -22,8 +22,14 @@ object WordCloud {
     @Immutable
     data class Word(val text: String, val count: Int)
 
-    /** 词云最多展示几个词（再多就会挤成一片、字号也不再有区分度）。 */
-    const val MaxWords = 12
+    /**
+     * 词云最多取几个词。
+     *
+     * 取 24 而不是十来个：词云卡片是**按"铺满整块"排的**（见 WordCloudCard），
+     * 大词只占中间一小块，四周要靠小词把空隙填满才像一张词云；词太少时会留下一大片空白。
+     * 真正的数量上限还有一道保险——排不下的小词会被直接丢掉。
+     */
+    const val MaxWords = 24
 
     /** 进词云的"够格"次数：出现两次及以上才算高频。 */
     const val MinCount = 2

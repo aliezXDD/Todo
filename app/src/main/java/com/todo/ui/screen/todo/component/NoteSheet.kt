@@ -48,6 +48,18 @@ private val NoteSheetTopOffset = 56.dp
 private val NoteFieldMinHeight = 80.dp
 
 /**
+ * 面板高度上限。
+ *
+ * 面板原本是"能多高就多高"（可用高度 − [NoteSheetTopOffset]，几乎占满整屏），于是它弹出时要滑过的距离
+ * 是添加 / 编辑面板的两倍多 —— 同一个动画曲线，距离越长看起来越"拖"。加上这个上限之后，
+ * 它的弹出距离与另外两块面板是同一个量级，观感就一致了。
+ *
+ * 键盘弹起时仍然按"可用高度 − 56dp"算（通常小于这个上限），所以**上边界依旧钉在 56dp 处**，
+ * 不会因为加了这个上限而把标题顶到状态栏上。
+ */
+private val NoteSheetMaxHeight = 560.dp
+
+/**
  * 备注面板：一块**尽量高**的凹陷输入区，用来随手写东西。
  *
  * 内容不在这里保存，也不在这里判断"要不要保存"：编辑只更新草稿，
@@ -165,7 +177,9 @@ fun NoteSheet(
  */
 private fun Modifier.noteSheetHeight(): Modifier = layout { measurable, constraints ->
     val heightPx = if (constraints.hasBoundedHeight) {
-        (constraints.maxHeight - NoteSheetTopOffset.roundToPx()).coerceAtLeast(0)
+        // 先减掉顶部要留出的那一段（保证键盘弹起时上边界不动），再用上限收住弹出距离
+        (constraints.maxHeight - NoteSheetTopOffset.roundToPx())
+            .coerceIn(0, NoteSheetMaxHeight.roundToPx())
     } else {
         NoteFieldMinHeight.roundToPx()
     }
