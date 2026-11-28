@@ -26,6 +26,7 @@ import com.todo.ui.component.NeumorphScrollFade
 import com.todo.ui.component.NeumorphScrollFadeHeight
 import com.todo.ui.component.neumorphOverlay
 import com.todo.ui.screen.todo.component.HistoryDayCard
+import com.todo.util.Constants
 
 /**
  * 历史（往日记录页；入口是首页「今日」卡片右上角的「历史」图标按钮，页内标题也叫「历史」）。
@@ -40,7 +41,7 @@ fun HistoryScreen(
     viewModel: TodoViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    // 往日记录的 7 天窗口同样以逻辑日为基准：回到前台时对时，避免锁屏过夜后仍锚在旧的一天
+    // 往日记录的窗口同样以逻辑日为基准：回到前台时对时，避免锁屏过夜后仍锚在旧的一天
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.refreshDay()
     }
@@ -67,7 +68,7 @@ fun HistoryScreen(
             // 左右的 16dp 移到各子项上：列表需要比卡片更宽的视口，卡片自己内缩同样的 16dp，
             // 这样卡片溢出的光影才不会被滚动视口硬切
             Text(
-                text = "最近 7 天",
+                text = "最近 ${Constants.HISTORY_WINDOW_DAYS} 天",
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(horizontal = 16.dp)

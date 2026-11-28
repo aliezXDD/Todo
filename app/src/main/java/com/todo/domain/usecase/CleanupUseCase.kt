@@ -5,6 +5,7 @@ import com.todo.data.local.AppDatabase
 import com.todo.data.local.entity.RecycleBinEntity
 import com.todo.data.repository.RecycleBinRepository
 import com.todo.data.repository.TodoRepository
+import com.todo.util.Constants
 import com.todo.util.DateUtils
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
@@ -13,7 +14,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * 日常清理：把 7 天前的待办搬进回收站，并清理回收站里超过 30 天的记录。
+ * 日常清理：把 [Constants.TODO_RETENTION_DAYS] 天前的待办搬进回收站，并清理回收站里超过 30 天的记录。
  *
  * 两处并发保护，缺一不可：
  *
@@ -36,7 +37,7 @@ class CleanupUseCase @Inject constructor(
 
     suspend operator fun invoke() {
         mutex.withLock {
-            val todoCutoffDate = DateUtils.daysAgo(7)
+            val todoCutoffDate = DateUtils.daysAgo(Constants.TODO_RETENTION_DAYS)
 
             database.withTransaction {
                 val oldTodos = todoRepository.getTodosBeforeDate(todoCutoffDate)

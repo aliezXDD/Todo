@@ -19,4 +19,17 @@ class PresetRepository @Inject constructor(
     suspend fun update(preset: PresetEntity) = presetDao.update(preset)
 
     suspend fun deleteByIds(ids: List<Long>) = presetDao.deleteByIds(ids)
+
+    /** 导出用的一次性快照。 */
+    suspend fun getAllPresetsOnce(): List<PresetEntity> = presetDao.getAllPresetsOnce()
+
+    /**
+     * 导入：整表替换（先清空再写入）。
+     *
+     * 调用方负责把它放进数据库事务里，见 `ImportBackupUseCase` —— 清空与写入之间不能被界面看到。
+     */
+    suspend fun replaceAll(presets: List<PresetEntity>) {
+        presetDao.deleteAll()
+        presetDao.insertAll(presets)
+    }
 }

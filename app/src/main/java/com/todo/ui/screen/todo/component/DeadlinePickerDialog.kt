@@ -250,7 +250,9 @@ private fun DeadlinePickerPanel(
                     isDark = isDark,
                     depth = 1f,
                     // 弹窗不带上高光：只用投影表达"浮在遮罩之上"（与其它弹窗一致）
-                    elevation = NeumorphElevation.Dialog
+                    elevation = NeumorphElevation.Dialog,
+                    // 暗影换成纯黑：压在遮罩上时那块蓝灰会亮成光晕（见 Neumorph.DialogShadowDark）
+                    shadowDark = Neumorph.DialogShadowDark
                 )
                 .clickable(
                     interactionSource = noRipple,

@@ -51,6 +51,7 @@ import com.todo.ui.component.GlassCard
 import com.todo.ui.component.GlassTopBar
 import com.todo.ui.component.LoadingState
 import com.todo.ui.component.neumorphOverlay
+import com.todo.ui.screen.chart.component.WordCloudCard
 import com.todo.ui.theme.NeumorphShapes
 import com.todo.ui.theme.RateHigh
 import com.todo.ui.theme.RateLow
@@ -97,7 +98,7 @@ fun ChartScreen(
             GlassCard(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(320.dp)
+                    .height(ChartCardHeight)
             ) {
                 if (uiState.isLoading) {
                     LoadingState(modifier = Modifier.fillMaxSize())
@@ -110,6 +111,14 @@ fun ChartScreen(
                         modifier = Modifier.fillMaxSize()
                     )
                 }
+            }
+
+            // 词云：一张独立卡片，直接落在图表下方。
+            // 一个词都没有（还没有任何已完成待办）时整张卡片不出现 —— 空卡片里放一句说明文字
+            // 比不放更碍眼，而"统计页"本身已经用 2×2 那张网格说明了数据口径
+            if (uiState.wordCloud.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(StatGridGutter))
+                WordCloudCard(words = uiState.wordCloud)
             }
 
             Spacer(modifier = Modifier.height(StatGridGutter))
@@ -127,6 +136,14 @@ fun ChartScreen(
         }
     }
 }
+
+/**
+ * 图表卡片的高度。
+ *
+ * 从 320dp 收紧到 264dp：图上方那一截留白（纵轴 100% 到 75% 之间）本来就没有信息，
+ * 收掉之后给下方新增的词云腾出位置，一屏之内仍然放得下紧凑的四宫格。
+ */
+private val ChartCardHeight = 264.dp
 
 /** 四宫格的唯一间距来源：列间距、行间距、与上方图表的间距都用它，排版节奏才是一致的。 */
 private val StatGridGutter = 12.dp
@@ -202,6 +219,14 @@ private fun StatsChart(
     modifier: Modifier = Modifier
 ) {
     val sorted = remember(stats) { stats.sortedBy { it.date } }
+    // 折线用的取值：**当天一条待办都没有 = null**（那天没有"完成率"这个东西，折线要断开），
+    // 与"有待办但一条没完成 = 0%"是两回事 —— 后者仍要画在 0% 上的点。
+    // 柱状图不需要区分：0 条与 0% 都是零高度的柱子，看不出来
+    val lineValues = remember(sorted) {
+        sorted.map { daily ->
+            if (daily.totalCount == 0) null else (daily.completionRate * 100f).coerceIn(0f, 100f)
+        }
+    }
     val values = remember(sorted) {
         sorted.map { (it.completionRate * 100f).coerceIn(0f, 100f) }
     }
@@ -243,7 +268,7 @@ private fun StatsChart(
             Spacer(modifier = Modifier.width(AxisLabelGap))
             when (chartType) {
                 ChartViewModel.ChartType.BAR -> BarChart(values = values, modifier = Modifier.weight(1f))
-                ChartViewModel.ChartType.LINE -> LineChart(values = values, modifier = Modifier.weight(1f))
+                ChartViewModel.ChartType.LINE -> LineChart(values = lineValues, modifier = Modifier.weight(1f))
             }
         }
 
@@ -321,9 +346,16 @@ private fun BarChart(
     }
 }
 
+/**
+ * 折线图。
+ *
+ * [values] 里的 `null` 表示**那天没有任何待办**：没有完成率这个东西，折线在那里断开
+ *（前后两段各自连接，跨过空白日不连线、也不画点）。这与"有待办但一条没完成"不同 ——
+ * 那是 0%，照常落在 0% 上。
+ */
 @Composable
 private fun LineChart(
-    values: List<Float>,
+    values: List<Float?>,
     modifier: Modifier = Modifier
 ) {
     val lineColor = MaterialTheme.colorScheme.primary
@@ -346,25 +378,47 @@ private fun LineChart(
         }
 
         val stepX = if (values.size > 1) width / (values.size - 1) else width
-        val path = Path()
+        // 每个点：null 表示这里断开（那天的 x 位置仍然占位，横轴因此始终是完整的 30 天）
         val points = values.mapIndexed { index, value ->
-            val x = index * stepX
-            val y = height - (value / 100f).coerceIn(0f, 1f) * height
-            Offset(x, y)
+            value?.let {
+                Offset(
+                    x = index * stepX,
+                    y = height - (it / 100f).coerceIn(0f, 1f) * height
+                )
+            }
         }
 
-        points.forEachIndexed { index, point ->
-            if (index == 0) path.moveTo(point.x, point.y) else path.lineTo(point.x, point.y)
+        // 按段绘制：遇到 null 就把当前这一段画完、丢掉，下一个有值的点重新 moveTo。
+        // 只有单点的段不画线（moveTo 之后没有 lineTo 等于没有路径），但那个点本身照常画出来。
+        var segment: Path? = null
+        points.forEach { point ->
+            if (point == null) {
+                segment?.let { path ->
+                    drawPath(
+                        path = path,
+                        color = lineColor,
+                        style = Stroke(width = 4f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                    )
+                }
+                segment = null
+            } else if (segment == null) {
+                segment = Path().apply { moveTo(point.x, point.y) }
+            } else {
+                segment?.lineTo(point.x, point.y)
+            }
         }
-
-        drawPath(
-            path = path,
-            color = lineColor,
-            style = Stroke(width = 4f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-        )
+        segment?.let { path ->
+            drawPath(
+                path = path,
+                color = lineColor,
+                style = Stroke(width = 4f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+            )
+        }
 
         points.forEach { point ->
-            drawCircle(color = lineColor, radius = 5f, center = point)
+            if (point != null) {
+                drawCircle(color = lineColor, radius = 5f, center = point)
+            }
         }
     }
 }

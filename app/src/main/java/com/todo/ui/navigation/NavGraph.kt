@@ -17,6 +17,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.todo.ui.screen.chart.ChartScreen
+import com.todo.ui.screen.data.DataManagementScreen
 import com.todo.ui.screen.preset.PresetScreen
 import com.todo.ui.screen.recyclebin.RecycleBinScreen
 import com.todo.ui.screen.settings.SettingsScreen
@@ -99,14 +100,18 @@ fun NavGraph(
             route = Screen.Settings.route,
             enterTransition = { tabEnter(isTabForward(initialState, targetState)) },
             exitTransition = {
-                if (targetState.destination.route == Screen.RecycleBin.route) {
+                if (targetState.destination.route == Screen.RecycleBin.route ||
+                    targetState.destination.route == Screen.DataManagement.route
+                ) {
                     detailExit()
                 } else {
                     tabExit(isTabForward(initialState, targetState))
                 }
             },
             popEnterTransition = {
-                if (initialState.destination.route == Screen.RecycleBin.route) {
+                if (initialState.destination.route == Screen.RecycleBin.route ||
+                    initialState.destination.route == Screen.DataManagement.route
+                ) {
                     detailPopEnter()
                 } else {
                     tabEnter(isTabForward(initialState, targetState))
@@ -117,8 +122,21 @@ fun NavGraph(
             SettingsScreen(
                 onNavigateToRecycleBin = {
                     navController.navigate(Screen.RecycleBin.route) { launchSingleTop = true }
+                },
+                onNavigateToDataManagement = {
+                    navController.navigate(Screen.DataManagement.route) { launchSingleTop = true }
                 }
             )
+        }
+
+        composable(
+            route = Screen.DataManagement.route,
+            enterTransition = { detailEnter() },
+            exitTransition = { detailExit() },
+            popEnterTransition = { detailPopEnter() },
+            popExitTransition = { detailPopExit() }
+        ) {
+            DataManagementScreen(onBack = { navController.popBackStack() })
         }
 
         composable(

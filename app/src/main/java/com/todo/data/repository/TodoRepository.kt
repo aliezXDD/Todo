@@ -37,6 +37,10 @@ class TodoRepository @Inject constructor(
 
     suspend fun getHistoryDates(today: String): List<String> = todoDao.getHistoryDates(today)
 
+    /** 已完成待办的内容（词云用）。 */
+    fun getCompletedContents(): Flow<List<String>> =
+        todoDao.getCompletedContents().distinctUntilChanged()
+
     /**
      * 截止日已到或已过、仍未完成的待办分别落在哪几天（跨天时要覆盖重算那几天的统计）。
      *

@@ -151,6 +151,15 @@ interface TodoDao {
     @Query("SELECT DISTINCT date FROM todos WHERE date < :today ORDER BY date DESC")
     suspend fun getHistoryDates(today: String): List<String>
 
+    /**
+     * 已完成待办的内容（只要文本，供词云统计用）。
+     *
+     * 返回 Flow 而不是一次性查询：勾选/取消勾选、以及跨天清理都会改动这张表，
+     * 词云要跟着一起变。
+     */
+    @Query("SELECT content FROM todos WHERE isCompleted = 1")
+    fun getCompletedContents(): Flow<List<String>>
+
     @Query("SELECT * FROM todos WHERE date < :cutoffDate")
     suspend fun getTodosBeforeDate(cutoffDate: String): List<TodoEntity>
 

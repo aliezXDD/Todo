@@ -33,6 +33,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.todo.ui.theme.DarkScrim
 import com.todo.ui.theme.LightScrim
 import com.todo.ui.theme.MotionTokens
+import com.todo.ui.theme.Neumorph
 import com.todo.ui.theme.NeumorphElevation
 import com.todo.ui.theme.NeumorphShapes
 
@@ -121,7 +122,9 @@ fun NeumorphDialog(
                             isDark = isDark,
                             depth = 1f,
                             // 弹窗不带上高光：只用投影表达"浮在遮罩之上"
-                            elevation = NeumorphElevation.Dialog
+                            elevation = NeumorphElevation.Dialog,
+                            // 暗影换成纯黑：压在遮罩上时那块蓝灰会亮成光晕（见 Neumorph.DialogShadowDark）
+                            shadowDark = Neumorph.DialogShadowDark
                         )
                         // 吃掉落在面板上的点击，否则会穿透到遮罩把自己关掉
                         .clickable(

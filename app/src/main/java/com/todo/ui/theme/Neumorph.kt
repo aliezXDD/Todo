@@ -54,6 +54,18 @@ object Neumorph {
     fun shadowLight(isDark: Boolean): Color = if (isDark) DarkShadowLight else LightShadowLight
 
     /**
+     * **浮在遮罩之上的面板**（弹窗、日历）用的暗影颜色：纯黑。
+     *
+     * 不能用 [shadowDark]：它是对着"浅色页面"标定的蓝灰色（#BFCBDE），比页面本身暗、所以像阴影；
+     * 但弹窗背后是遮罩压暗过的背景 —— 浅色下量出来只有 (48,51,52)，那块蓝灰反而比背景**亮三倍多**，
+     * 于是"暗影"被读成一圈右下的蓝色光晕（日历弹窗叠了两层遮罩，最明显）。
+     *
+     * 换成纯黑 + [NeumorphElevation.Dialog] 的 0.42 强度之后：贴着面板边缘 ≈ 0，
+     * 落到背景上时比背景更暗 —— 无论背后是浅色页面还是压到近黑的遮罩，它都还是"影子"。
+     */
+    val DialogShadowDark = Color(0xFF000000)
+
+    /**
      * **有颜色的表面**（主色填充的按钮、FAB）"按进去"时用的暗影：表面自己的更暗一档。
      *
      * [shadowDark] / [shadowLight] 是照着"与背景同色"的表面标定的：深灰压在深灰上几乎看不见，
@@ -93,12 +105,16 @@ data class NeumorphElevation(
         val XLarge = NeumorphElevation(offset = 13.dp, blur = 20.dp)
 
         /**
-         * 弹窗面板：[XLarge] 的**无左上高光**版本（暗影强度不变）。
+         * 弹窗面板：[XLarge] 的**无左上高光**版本，暗影换成"纯黑 + 0.42"。
          *
          * 弹窗是浮在遮罩之上的一块面板，"悬浮"用下方投影表达就够了；那圈左上亮影在深色下会读成
          * 一道发光的边，反而把弹窗与遮罩的关系弄脏。深浅色一致：弹窗都不带上高光。
+         *
+         * 暗影强度必须是 0.42 而不是 1：配合 [Neumorph.DialogShadowDark]（纯黑），它在浅色页面上的
+         * 观感与原 [XLarge] 的蓝灰暗影接近，而落到压暗的遮罩上时仍然是"影子"而不是光晕。
+         * 调用方还需要把 `shadowDark = Neumorph.DialogShadowDark` 一起传进 [com.todo.ui.component.neumorph]。
          */
-        val Dialog = XLarge.copy(lightAlpha = 0f)
+        val Dialog = NeumorphElevation(offset = 13.dp, blur = 20.dp, darkAlpha = 0.42f, lightAlpha = 0f)
     }
 }
 

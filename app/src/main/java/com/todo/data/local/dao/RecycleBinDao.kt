@@ -23,4 +23,13 @@ interface RecycleBinDao {
 
     @Query("DELETE FROM recycle_bin WHERE deletedAt < :cutoffTimestamp")
     suspend fun deleteOlderThan(cutoffTimestamp: Long)
+
+    /**
+     * 回收站里"原本已完成"的那些待办内容（供词云统计用）。
+     *
+     * 词云要覆盖"所有已完成待办"，而做过期的待办会被清理进回收站 —— 只读 `todos` 表的话，
+     * 更早那一批就统计不到了。回收站里的条目还留着内容，因此这里一并计入。
+     */
+    @Query("SELECT content FROM recycle_bin WHERE wasCompleted = 1")
+    fun getCompletedContents(): Flow<List<String>>
 }

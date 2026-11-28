@@ -25,6 +25,7 @@ import com.todo.ui.component.GlassButton
 import com.todo.ui.component.GlassCard
 import com.todo.ui.component.NeumorphTextField
 import com.todo.ui.theme.NeumorphElevation
+import com.todo.util.Constants
 
 /**
  * 编辑待办面板：内容 + 截止日期，排布与「添加待办」同一套（标题 → 输入区 → 动作按钮）。
@@ -83,7 +84,10 @@ fun EditTodoSheet(
                     onValueChange = { input = it },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .focusRequester(focusRequester)
+                        .focusRequester(focusRequester),
+                    // 多行：回车只换行；超过上限后在框内上下滚动，面板高度不再随行数长高
+                    //（与「添加待办」共用同一个上限）
+                    maxLines = Constants.TODO_CONTENT_MAX_LINES
                 )
                 // 截止日期：左边标签，右边那颗按钮显示当前值（未设置时写「选择日期」）。
                 // 与「添加待办」面板共用同一个组件，宽度比例 / 高度 / 光影因此不可能走偏

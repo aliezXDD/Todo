@@ -17,4 +17,15 @@ interface DailyStatsDao {
 
     @Query("SELECT * FROM daily_stats WHERE date = :date")
     suspend fun getByDate(date: String): DailyStatsEntity?
+
+    /** 一次性快照（导出用）。 */
+    @Query("SELECT * FROM daily_stats ORDER BY date ASC")
+    suspend fun getAllStatsOnce(): List<DailyStatsEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(stats: List<DailyStatsEntity>)
+
+    /** 导入时整体替换：先清空再写入（调用方负责放在同一个事务里）。 */
+    @Query("DELETE FROM daily_stats")
+    suspend fun deleteAll()
 }

@@ -1,4 +1,4 @@
-﻿package com.todo.ui.navigation
+package com.todo.ui.navigation
 
 sealed class Screen(val route: String) {
     object Todo : Screen("todo")
@@ -8,4 +8,5 @@ sealed class Screen(val route: String) {
 
     object RecycleBin : Screen("recycle_bin")
     object Chart : Screen("chart")
+    object DataManagement : Screen("data_management")
 }

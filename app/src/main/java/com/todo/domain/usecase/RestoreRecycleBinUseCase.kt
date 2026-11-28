@@ -6,6 +6,7 @@ import com.todo.data.local.entity.TodoEntity
 import com.todo.data.repository.RecycleBinRepository
 import com.todo.data.repository.TodoRepository
 import com.todo.domain.model.RecycleBinItem
+import com.todo.util.Constants
 import com.todo.util.DateUtils
 import javax.inject.Inject
 
@@ -19,7 +20,8 @@ class RestoreRecycleBinUseCase @Inject constructor(
         if (items.isEmpty()) return
 
         val today = DateUtils.today()
-        val cutoff = DateUtils.daysAgo(7)
+        // 与清理阈值同一个数：比它更早的待办一旦还原就会被下一次清理再搬回去，所以直接归到今天
+        val cutoff = DateUtils.daysAgo(Constants.TODO_RETENTION_DAYS)
 
         val orderedItems = items
             .sortedWith(compareBy<RecycleBinItem> { it.originalDate }.thenBy { it.deletedAt }.thenBy { it.id })

@@ -21,4 +21,15 @@ interface PresetDao {
 
     @Query("DELETE FROM presets WHERE id IN (:ids)")
     suspend fun deleteByIds(ids: List<Long>)
+
+    /** 一次性快照（导出用；界面上的列表走 [getAllPresets] 的 Flow）。 */
+    @Query("SELECT * FROM presets ORDER BY createdAt DESC")
+    suspend fun getAllPresetsOnce(): List<PresetEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(presets: List<PresetEntity>)
+
+    /** 导入时整体替换：先清空再写入（调用方负责放在同一个事务里）。 */
+    @Query("DELETE FROM presets")
+    suspend fun deleteAll()
 }

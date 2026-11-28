@@ -49,7 +49,13 @@ fun Modifier.neumorph(
     elevation: NeumorphElevation = NeumorphElevation.Medium,
     innerElevation: NeumorphElevation = elevation,
     innerShadowDark: Color = Neumorph.shadowDark(isDark),
-    innerShadowLight: Color = Neumorph.shadowLight(isDark)
+    innerShadowLight: Color = Neumorph.shadowLight(isDark),
+    /**
+     * **凸起**那层暗影的颜色。默认是页面那对灰影子；浮在遮罩之上的面板要换成
+     * [Neumorph.DialogShadowDark]（纯黑），否则浅色下的蓝灰影子压在压暗的遮罩上会亮成光晕，
+     * 详见那个常量的说明。
+     */
+    shadowDark: Color = Neumorph.shadowDark(isDark)
 ): Modifier {
     val clampedDepth = depth.coerceIn(0f, 1f)
     return drawWithCache {
@@ -79,12 +85,16 @@ fun Modifier.neumorph(
         // 深色底本来就暗，凹陷再叠一层 0.95 的暗影会糊成一个"黑洞"（凹槽、滑轨、按进去的条目
         // 全都发死），所以深色下的**凹陷暗影单独收弱**；浅色下两者一致，凸起的外阴影也完全不受影响。
         val convexDark = elevation.darkAlpha * if (isDark) 0.95f else 1f
-        // 浅色下不要那圈"左上的白色高光"：凸起只靠右下的暗影表达（深色照旧保留那圈亮影）
-        val convexLight = elevation.lightAlpha * if (isDark) 0.42f else 0f
+        // 左上的亮影（光源固定左上）：深色下按原量给；浅色下也给一档**克制**的。
+        // 之前浅色下是 0（"只靠右下暗影表达凸起"），于是同色表面上的按钮只剩右下一条暗边、
+        // 左上角完全看不出边界 —— 新拟态本身的规则是"成对且对称"，缺一半就不再是那套语言了。
+        // 取 0.5（配合下面已收窄到 0.75 的偏移/模糊）：落在与元素同色的表面上只提亮约 10 级，
+        // 是一圈柔和的亮边而不是"发光"。
+        val convexLight = elevation.lightAlpha * if (isDark) 0.42f else 0.5f
         val concaveDark = innerElevation.darkAlpha * if (isDark) 0.5f else 1f
         val concaveLight = innerElevation.lightAlpha * if (isDark) 0.42f else 0.68f
 
-        val darkPaint = cachedShadowPaint(Neumorph.shadowDark(isDark).toArgb(), blurPx)
+        val darkPaint = cachedShadowPaint(shadowDark.toArgb(), blurPx)
         // 凸起的外高光用收窄后的模糊半径（BlurMaskFilter 建在画笔上，所以必须单独一支）
         val lightPaint = cachedShadowPaint(Neumorph.shadowLight(isDark).toArgb(), highlightBlurPx)
         // 凹陷用自己的一套画笔（模糊半径不同，而 BlurMaskFilter 是建在画笔上的）
@@ -178,7 +188,8 @@ fun Modifier.neumorphPress(
     restDepth: Float = 1f,
     innerElevation: NeumorphElevation = elevation,
     innerShadowDark: Color = Neumorph.shadowDark(isDark),
-    innerShadowLight: Color = Neumorph.shadowLight(isDark)
+    innerShadowLight: Color = Neumorph.shadowLight(isDark),
+    shadowDark: Color = Neumorph.shadowDark(isDark)
 ): Modifier {
     val depth by animateFloatAsState(
         targetValue = if (pressed) 0f else restDepth,
@@ -193,7 +204,8 @@ fun Modifier.neumorphPress(
         elevation = elevation,
         innerElevation = innerElevation,
         innerShadowDark = innerShadowDark,
-        innerShadowLight = innerShadowLight
+        innerShadowLight = innerShadowLight,
+        shadowDark = shadowDark
     )
 }
 

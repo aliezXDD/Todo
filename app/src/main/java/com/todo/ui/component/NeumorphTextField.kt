@@ -36,6 +36,11 @@ import com.todo.ui.theme.NeumorphShapes
  *
  * [imeAction] + [onImeAction] 用来支持"键盘回车即确认"：配合 `singleLine = true` 时，
  * 键盘右下键会变成该动作（如"完成"），按下即回调 [onImeAction]。
+ *
+ * [minLines] / [maxLines] 用来给**多行**输入设一个高度区间（单行输入不用管它们）：
+ * 内容超出行数上限后，输入框高度停在上限、文字**在框内自己上下滚动**（光标所在行始终可见），
+ * 因此面板高度不会随行数无限长高。这正是"备注那种可以上下滑"的多行输入，
+ * 而且滚动发生在输入框内部、由文本自身消费手势，不会和底部面板的下滑关闭打架。
  */
 @Composable
 fun NeumorphTextField(
@@ -48,7 +53,9 @@ fun NeumorphTextField(
     onImeAction: (() -> Unit)? = null,
     shape: Shape = RoundedCornerShape(NeumorphShapes.Small),
     elevation: NeumorphElevation = NeumorphElevation.Medium,
-    textStyle: TextStyle = MaterialTheme.typography.bodyLarge
+    textStyle: TextStyle = MaterialTheme.typography.bodyLarge,
+    minLines: Int = 1,
+    maxLines: Int = Int.MAX_VALUE
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val focused by interactionSource.collectIsFocusedAsState()
@@ -71,6 +78,8 @@ fun NeumorphTextField(
         textStyle = textStyle,
         shape = shape,
         singleLine = singleLine,
+        minLines = minLines,
+        maxLines = maxLines,
         interactionSource = interactionSource,
         placeholder = placeholder?.let { { Text(text = it) } },
         keyboardOptions = KeyboardOptions(imeAction = imeAction),
@@ -94,7 +103,9 @@ fun NeumorphTextField(
     singleLine: Boolean = false,
     shape: Shape = RoundedCornerShape(NeumorphShapes.Small),
     elevation: NeumorphElevation = NeumorphElevation.Medium,
-    textStyle: TextStyle = MaterialTheme.typography.bodyLarge
+    textStyle: TextStyle = MaterialTheme.typography.bodyLarge,
+    minLines: Int = 1,
+    maxLines: Int = Int.MAX_VALUE
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val focused by interactionSource.collectIsFocusedAsState()
@@ -117,6 +128,8 @@ fun NeumorphTextField(
         textStyle = textStyle,
         shape = shape,
         singleLine = singleLine,
+        minLines = minLines,
+        maxLines = maxLines,
         interactionSource = interactionSource,
         placeholder = placeholder?.let { { Text(text = it) } },
         colors = neumorphFieldColors()

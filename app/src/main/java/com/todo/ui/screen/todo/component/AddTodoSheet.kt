@@ -29,7 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.todo.domain.model.Preset
 import com.todo.ui.component.GlassBottomSheet
@@ -42,6 +41,7 @@ import com.todo.ui.screen.preset.component.PresetItemRow
 import com.todo.ui.theme.MotionTokens
 import com.todo.ui.theme.Neumorph
 import com.todo.ui.theme.NeumorphElevation
+import com.todo.util.Constants
 import kotlinx.coroutines.delay
 
 /** 面板内容的左右留白：滚动列表用"视口占满整宽 + 条目自己内缩这个值"的方式，其余内容也按它对齐 */
@@ -92,7 +92,7 @@ fun AddTodoSheet(
     val isDark = MaterialTheme.colorScheme.onSurface.luminance() > 0.7f
     val secondaryTextColor = MaterialTheme.colorScheme.secondary
 
-    // 提交手动输入：键盘上的"完成"（回车）与再次点击那颗按钮（有内容时它是「添加待办」）走同一条路径——
+    // 提交手动输入：只由下方那颗「添加待办」按钮触发（回车现在只换行）——
     // 添加后输入框与截止日期都清空、面板与键盘都留着，方便连着录好几条
     val submitManualInput: () -> Unit = {
         if (manualInput.isNotBlank()) {
@@ -134,48 +134,10 @@ fun AddTodoSheet(
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.padding(horizontal = AddSheetGutter)
                 )
-                // 二选一 = 两颗普通 GlassButton（与下面「完成/添加」完全同一套样式），
+                // 二选一 = 两颗普通 GlassButton（与「删除/保存」完全同一套样式），
                 // 只用深度区分状态：当前选中的那颗凹着（凹陷 = 已选中），另一颗凸起。
-                // 顺序是"预设选择在左、手动输入在右"：手动输入框一有内容，右边这颗就变成「添加待办」这个
-                // **主动作**——与其它面板里「取消 / 添加选中项」一样，主动作放右边。
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = AddSheetGutter),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    GlassButton(
-                        text = "预设选择",
-                        onClick = { selectedTabIndex = 1 },
-                        glassSurface = true,
-                        recessed = selectedTabIndex == 1,
-                        modifier = Modifier.weight(1f),
-                        contentPadding = AddSheetTabButtonPadding
-                    )
-                    // 手动输入这一档里，输入框一有内容，这颗按钮就从"分段选项"变成"提交动作"：
-                    // 文案换成「添加待办」、由凹陷变回凸起、并改为主色填充——"现在点这里就能加进去"一眼可见。
-                    // 只在**这一档**里变：切到预设选择时输入框本就不可见，那颗按钮还叫「手动输入」（点它切回来）
-                    val canSubmit = selectedTabIndex == 0 && manualInput.isNotBlank()
-                    GlassButton(
-                        text = if (canSubmit) "添加待办" else "手动输入",
-                        // 这一档已选中且输入还是空的时，这次点击只是"再点一次"；有内容时才是提交
-                        //（与键盘上的"完成"完全同一行为）；不在这一档时则是切回手动输入这一档
-                        onClick = {
-                            if (selectedTabIndex == 0) {
-                                submitManualInput()
-                            } else {
-                                selectedTabIndex = 0
-                            }
-                        },
-                        // 有内容可提交时它不再是"选中的那一档"，而是一颗凸起的**主色填充**按钮
-                        //（就是「添加选中项」那套主动作外观：浅色靛蓝、深色橙）；没内容时仍是与背景同色的玻璃面
-                        glassSurface = !canSubmit,
-                        recessed = selectedTabIndex == 0 && !canSubmit,
-                        modifier = Modifier.weight(1f),
-                        contentPadding = AddSheetTabButtonPadding
-                    )
-                }
-
+                // 它们排在**内容下方**（见文件末尾那一排），顺序因此与「编辑待办」面板逐行对齐：
+                // 标题 → 输入框 → 截止日期 → 动作按钮。
                 AnimatedContent(
                     targetState = selectedTabIndex,
                     transitionSpec = {
@@ -230,9 +192,12 @@ fun AddTodoSheet(
                     ) {
                         when (tabIndex) {
                             0 -> {
-                                // 手动输入这一档没有额外的「完成/添加」按钮：面板一打开就带起键盘，
-                                // 输入不为空时按键盘上的"完成"（回车）、或点上面那颗变成「添加待办」的按钮即可添加，
-                                // 添加后面板与键盘都留着，方便连着录好几条；要收起就下滑面板或点空白处
+                                // 手动输入这一档：输入框 → 截止日期，两颗动作按钮排在下方
+                                //（与「编辑待办」面板"标题 → 输入 → 截止日期 → 按钮"逐行对齐）。
+                                // 输入框是**多行**的：回车只换行、不再提交；行数超过上限后在框内上下滚动，
+                                // 面板高度因此不会随行数长高。
+                                // 添加只走下方那颗「添加待办」按钮；添加后面板与键盘都留着，方便连着录几条，
+                                // 要收起就下滑面板或点空白处
                                 Column(
                                     modifier = Modifier.fillMaxWidth(),
                                     verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -245,9 +210,8 @@ fun AddTodoSheet(
                                             .padding(horizontal = AddSheetGutter)
                                             .focusRequester(manualInputFocus),
                                         placeholder = "输入待办内容...",
-                                        singleLine = true,
-                                        imeAction = ImeAction.Done,
-                                        onImeAction = submitManualInput
+                                        // 不设 imeAction：回车就换行（默认行为），提交只走按钮
+                                        maxLines = Constants.TODO_CONTENT_MAX_LINES
                                     )
                                     // 截止日期：与「编辑待办」面板同一个组件、同一套日历，
                                     // 设了它就是"预留"——今天不计入 M，到那天才计入。
@@ -334,31 +298,67 @@ fun AddTodoSheet(
                                             }
                                         }
                                     }
-
-                                    if (isMultiSelectMode) {
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(horizontal = AddSheetGutter),
-                                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                        ) {
-                                            GlassButton(
-                                                text = "取消",
-                                                onClick = onExitMultiSelect,
-                                                // 玻璃面 = 次要行动（与「编辑待办」里的“删除”同色）
-                                                glassSurface = true,
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                            GlassButton(
-                                                text = "添加选中项",
-                                                onClick = onAddSelected,
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                        }
-                                    }
                                 }
                             }
                         }
+                    }
+                }
+
+                // 底部那排按钮（两处共用同一个位置，与「编辑待办」的动作按钮同一排）：
+                // - 平时是「预设选择 | 手动输入」这一对分段选项，手动输入框一有内容，右边那颗就变成
+                //   「添加待办」这个**主动作**（凸起 + 主色填充）
+                // - 多选时整排换成「取消 | 添加选中项」：多选状态下列表就是全部内容，切档没有意义，
+                //   把这一排让给多选的两颗动作按钮，避免上下叠两排按钮
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = AddSheetGutter),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    if (isMultiSelectMode) {
+                        GlassButton(
+                            text = "取消",
+                            onClick = onExitMultiSelect,
+                            // 玻璃面 = 次要行动（与「删除/保存」里的“删除”同色）
+                            glassSurface = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        GlassButton(
+                            text = "添加选中项",
+                            onClick = onAddSelected,
+                            modifier = Modifier.weight(1f)
+                        )
+                    } else {
+                        GlassButton(
+                            text = "预设选择",
+                            onClick = { selectedTabIndex = 1 },
+                            glassSurface = true,
+                            recessed = selectedTabIndex == 1,
+                            modifier = Modifier.weight(1f),
+                            contentPadding = AddSheetTabButtonPadding
+                        )
+                        // 手动输入这一档里，输入框一有内容，这颗按钮就从"分段选项"变成"提交动作"：
+                        // 文案换成「添加待办」、由凹陷变回凸起、并改为主色填充——"现在点这里就能加进去"一眼可见。
+                        // 只在**这一档**里变：切到预设选择时输入框本就不可见，那颗按钮还叫「手动输入」（点它切回来）
+                        val canSubmit = selectedTabIndex == 0 && manualInput.isNotBlank()
+                        GlassButton(
+                            text = if (canSubmit) "添加待办" else "手动输入",
+                            // 这一档已选中且输入还是空的时，这次点击只是"再点一次"；有内容时才是提交；
+                            // 不在这一档时则是切回手动输入这一档
+                            onClick = {
+                                if (selectedTabIndex == 0) {
+                                    submitManualInput()
+                                } else {
+                                    selectedTabIndex = 0
+                                }
+                            },
+                            // 有内容可提交时它不再是"选中的那一档"，而是一颗凸起的**主色填充**按钮
+                            //（浅色靛蓝、深色橙）；没内容时仍是与背景同色的玻璃面
+                            glassSurface = !canSubmit,
+                            recessed = selectedTabIndex == 0 && !canSubmit,
+                            modifier = Modifier.weight(1f),
+                            contentPadding = AddSheetTabButtonPadding
+                        )
                     }
                 }
             }

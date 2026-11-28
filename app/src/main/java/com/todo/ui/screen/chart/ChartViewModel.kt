@@ -4,8 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.todo.domain.model.DailyStats
 import com.todo.domain.usecase.GetStatsUseCase
+import com.todo.domain.usecase.GetWordCloudUseCase
 import com.todo.util.CurrentDay
 import com.todo.util.DateUtils
+import com.todo.util.WordCloud
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,6 +20,7 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class ChartViewModel @Inject constructor(
     private val getStatsUseCase: GetStatsUseCase,
+    private val getWordCloudUseCase: GetWordCloudUseCase,
     private val currentDay: CurrentDay
 ) : ViewModel() {
 
@@ -30,6 +33,9 @@ class ChartViewModel @Inject constructor(
      * [stats] 是**最近 30 天**的窗口（图表画它）；
      * [totalCompleted] 与 [fullCompletionDays] 则是**全部历史**的累计值，
      * 两者口径不同，改动时别把它们混到同一个列表上算。
+     *
+     * [wordCloud] 又是另一个口径：**所有还留着内容的已完成待办**（含回收站里那批），见
+     * [GetWordCloudUseCase]。三套口径各不相同，是刻意的。
      */
     data class UiState(
         val stats: List<DailyStats> = emptyList(),
@@ -39,6 +45,7 @@ class ChartViewModel @Inject constructor(
         val consecutiveDays: Int = 0,
         val fullCompletionDays: Int = 0,
         val chartType: ChartType = ChartType.BAR,
+        val wordCloud: List<WordCloud.Word> = emptyList(),
         val isLoading: Boolean = true
     )
 
@@ -53,8 +60,12 @@ class ChartViewModel @Inject constructor(
         viewModelScope.launch {
             // 与「当前逻辑日」合并：跨过凌晨 4 点时窗口与连续天数都要跟着重算。
             // 原先只在统计表发射时才算，于是统计页会一直画着昨天（待办页早已换到新的一天）。
-            combine(getStatsUseCase(), currentDay.day) { allStats, day -> allStats to day }
-                .collect { (allStats, day) ->
+            combine(
+                getStatsUseCase(),
+                currentDay.day,
+                getWordCloudUseCase()
+            ) { allStats, day, words -> Triple(allStats, day, words) }
+                .collect { (allStats, day, words) ->
                     val statByDate = allStats.associateBy { it.date }
 
                     // 图表与平均完成率仍然只看最近 30 天（补空白天，柱子/折线才有连续横轴）
@@ -85,6 +96,7 @@ class ChartViewModel @Inject constructor(
                             totalCompleted = totalCompleted,
                             consecutiveDays = consecutiveDays,
                             fullCompletionDays = fullCompletionDays,
+                            wordCloud = words,
                             isLoading = false
                         )
                     }

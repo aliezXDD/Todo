@@ -18,4 +18,17 @@ class StatsRepository @Inject constructor(
     suspend fun insert(stats: DailyStatsEntity) = dailyStatsDao.insert(stats)
 
     suspend fun getByDate(date: String): DailyStatsEntity? = dailyStatsDao.getByDate(date)
+
+    /** 导出用的一次性快照。 */
+    suspend fun getAllStatsOnce(): List<DailyStatsEntity> = dailyStatsDao.getAllStatsOnce()
+
+    /**
+     * 导入：整表替换（先清空再写入）。
+     *
+     * 调用方负责把它放进数据库事务里，见 `ImportBackupUseCase`。
+     */
+    suspend fun replaceAll(stats: List<DailyStatsEntity>) {
+        dailyStatsDao.deleteAll()
+        dailyStatsDao.insertAll(stats)
+    }
 }

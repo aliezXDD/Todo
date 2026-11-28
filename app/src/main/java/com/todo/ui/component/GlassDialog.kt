@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import com.todo.ui.theme.DarkScrim
 import com.todo.ui.theme.LightScrim
 import com.todo.ui.theme.MotionTokens
+import com.todo.ui.theme.Neumorph
 import com.todo.ui.theme.NeumorphElevation
 import com.todo.ui.theme.NeumorphShapes
 
@@ -48,7 +49,11 @@ fun GlassDialog(
     title: String,
     message: String,
     confirmText: String = "确定",
-    cancelText: String = "取消",
+    /**
+     * 取消按钮的文案；传 null 就**不显示**取消按钮（纯提示类弹窗只留一个"好"，
+     * 给一个没有意义的"取消"会让人以为还有别的选择）。
+     */
+    cancelText: String? = "取消",
     confirmButtonRole: DialogButtonRole = DialogButtonRole.DANGER,
     cancelButtonRole: DialogButtonRole = DialogButtonRole.SECONDARY,
     confirmTextColor: Color? = null,
@@ -132,7 +137,9 @@ fun GlassDialog(
                         isDark = isDark,
                         depth = 1f,
                         // 弹窗不带上高光：只用投影表达"浮在遮罩之上"
-                        elevation = NeumorphElevation.Dialog
+                        elevation = NeumorphElevation.Dialog,
+                        // 暗影换成纯黑：压在遮罩上时那块蓝灰会亮成光晕（见 Neumorph.DialogShadowDark）
+                        shadowDark = Neumorph.DialogShadowDark
                     )
                     .clickable(
                         interactionSource = noRipple,
@@ -152,12 +159,14 @@ fun GlassDialog(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.End
                     ) {
-                        DialogActionTextButton(
-                            text = cancelText,
-                            role = cancelButtonRole,
-                            fallbackColor = cancelTextColor ?: cancelRoleColor,
-                            onClick = onCancel
-                        )
+                        cancelText?.let { label ->
+                            DialogActionTextButton(
+                                text = label,
+                                role = cancelButtonRole,
+                                fallbackColor = cancelTextColor ?: cancelRoleColor,
+                                onClick = onCancel
+                            )
+                        }
                         DialogActionTextButton(
                             text = confirmText,
                             role = confirmButtonRole,

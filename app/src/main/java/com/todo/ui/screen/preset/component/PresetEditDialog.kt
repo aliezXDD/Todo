@@ -40,6 +40,7 @@ import com.todo.domain.model.Preset
 import com.todo.ui.theme.DarkScrim
 import com.todo.ui.theme.LightScrim
 import com.todo.ui.theme.MotionTokens
+import com.todo.ui.theme.Neumorph
 import com.todo.ui.theme.NeumorphElevation
 import com.todo.ui.theme.NeumorphShapes
 import com.todo.ui.component.NeumorphTextField
@@ -125,7 +126,9 @@ fun PresetEditDialog(
                         isDark = isDark,
                         depth = 1f,
                         // 弹窗不带上高光：只用投影表达"浮在遮罩之上"
-                        elevation = NeumorphElevation.Dialog
+                        elevation = NeumorphElevation.Dialog,
+                        // 暗影换成纯黑：压在遮罩上时那块蓝灰会亮成光晕（见 Neumorph.DialogShadowDark）
+                        shadowDark = Neumorph.DialogShadowDark
                     ),
                 shape = RoundedCornerShape(NeumorphShapes.Large),
                 color = Color.Transparent,

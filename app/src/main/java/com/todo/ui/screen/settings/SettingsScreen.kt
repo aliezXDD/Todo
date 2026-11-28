@@ -32,6 +32,7 @@ import com.todo.util.Constants
 @Composable
 fun SettingsScreen(
     onNavigateToRecycleBin: () -> Unit,
+    onNavigateToDataManagement: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -65,6 +66,24 @@ fun SettingsScreen(
                         label = "深色模式",
                         selected = uiState.themeMode == Constants.THEME_MODE_DARK,
                         onClick = { viewModel.setThemeMode(Constants.THEME_MODE_DARK) }
+                    )
+                }
+            }
+
+            // 数据管理排在回收站上方：两者都是"数据相关"的入口，管理与清理的先后关系更自然
+            GlassCard(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = onNavigateToDataManagement
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(text = "数据管理", style = MaterialTheme.typography.bodyLarge)
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = "数据管理"
                     )
                 }
             }
