@@ -50,8 +50,11 @@ object WordCloud {
         val sorted = counts.entries.sortedWith(
             compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key }
         )
+        // "够格"的词（次数 ≥ [MinCount]）已经占满 [limit] 时只取它们 —— 数据多起来以后，
+        // 只出现一次的词会把词云铺成一片噪声；不够填满时退回"按次数取前 N"，刚开始记待办
+        // 的头几天也不会出现一个空词云
         val frequent = sorted.filter { it.value >= MinCount }
-        val chosen = if (frequent.size >= limit / 2) frequent else sorted
+        val chosen = if (frequent.size >= limit) frequent else sorted
         return chosen.take(limit).map { Word(text = it.key, count = it.value) }
     }
 
