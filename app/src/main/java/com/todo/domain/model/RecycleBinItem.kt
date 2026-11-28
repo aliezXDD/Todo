@@ -1,4 +1,4 @@
-﻿package com.todo.domain.model
+package com.todo.domain.model
 
 import androidx.compose.runtime.Immutable
 
@@ -8,5 +8,7 @@ data class RecycleBinItem(
     val originalDate: String,
     val content: String,
     val wasCompleted: Boolean,
-    val deletedAt: Long
+    val deletedAt: Long,
+    /** 删除时的截止日期；null = 当时没有截止日期（含 v2 之前的老数据）。 */
+    val dueDate: String? = null
 )

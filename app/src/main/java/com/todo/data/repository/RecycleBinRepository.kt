@@ -20,8 +20,4 @@ class RecycleBinRepository @Inject constructor(
     suspend fun deleteByIds(ids: List<Long>) = recycleBinDao.deleteByIds(ids)
 
     suspend fun deleteOlderThan(cutoffTimestamp: Long) = recycleBinDao.deleteOlderThan(cutoffTimestamp)
-
-    /** 回收站里原本已完成的条目内容（词云用，见 DAO 上的说明）。 */
-    fun getCompletedContents(): Flow<List<String>> =
-        recycleBinDao.getCompletedContents().distinctUntilChanged()
 }

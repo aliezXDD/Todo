@@ -47,7 +47,9 @@ class CleanupUseCase @Inject constructor(
                             RecycleBinEntity(
                                 originalDate = todo.date,
                                 content = todo.content,
-                                wasCompleted = todo.isCompleted
+                                wasCompleted = todo.isCompleted,
+                                // 截止日期一起存下来，还原时不会把期限弄丢
+                                dueDate = todo.dueDate
                             )
                         }
                     )

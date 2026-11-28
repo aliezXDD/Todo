@@ -45,6 +45,7 @@ import com.todo.domain.model.RecycleBinItem
 import com.todo.ui.component.EmptyState
 import com.todo.ui.component.GlassDialog
 import com.todo.ui.component.GlassListItem
+import com.todo.ui.component.GlassToast
 import com.todo.ui.component.GlassTopBar
 import com.todo.ui.component.LoadingState
 import com.todo.ui.component.NeumorphScrollFade
@@ -55,6 +56,7 @@ import com.todo.ui.theme.MotionTokens
 import com.todo.ui.theme.Neumorph
 import com.todo.ui.theme.NeumorphElevation
 import com.todo.ui.theme.NeumorphShapes
+import com.todo.util.DateUtils
 import java.time.Instant
 import java.time.ZoneId
 
@@ -230,6 +232,19 @@ fun RecycleBinScreen(
         onConfirm = viewModel::confirmDeleteSelected,
         onCancel = viewModel::dismissDeleteConfirm
     )
+
+    // 还原时的"一次性提示"：只有"原日期超出保留期、被放到今天"这种情况才会出现。
+    // 外面这层 Box 只负责把气泡摆到屏幕底部中央（根布局是 Column，没有 BoxScope 可以 align）；
+    // 它自己不挂任何点击，所以不会挡住下面的列表。
+    Box(modifier = Modifier.fillMaxSize()) {
+        GlassToast(
+            messageFlow = viewModel.messages,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp)
+        )
+    }
 }
 
 @Composable
@@ -266,6 +281,14 @@ private fun RecycleBinRow(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.secondary
                 )
+                // 截止日期也一起存下来了（v3 起），还原时不会丢；这里顺手显示，方便还原前确认
+                item.dueDate?.let { dueDate ->
+                    Text(
+                        text = "截止：${DateUtils.formatDotDate(dueDate)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.secondary
+                    )
+                }
                 Text(
                     text = if (item.wasCompleted) "状态：已完成" else "状态：未完成",
                     style = MaterialTheme.typography.bodySmall,

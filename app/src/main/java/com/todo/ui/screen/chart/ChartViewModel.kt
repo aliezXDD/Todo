@@ -34,8 +34,8 @@ class ChartViewModel @Inject constructor(
      * [totalCompleted] 与 [fullCompletionDays] 则是**全部历史**的累计值，
      * 两者口径不同，改动时别把它们混到同一个列表上算。
      *
-     * [wordCloud] 又是另一个口径：**所有还留着内容的已完成待办**（含回收站里那批），见
-     * [GetWordCloudUseCase]。三套口径各不相同，是刻意的。
+     * [wordCloud] 只看 `todos` 表里现存的已完成待办（**不含回收站**），见 [GetWordCloudUseCase]。
+     * 三套口径各不相同，是刻意的。
      */
     data class UiState(
         val stats: List<DailyStats> = emptyList(),
@@ -91,7 +91,10 @@ class ChartViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             stats = windowStats,
-                            hasData = windowDates.any { date -> date in statByDate },
+                            // "有没有数据"看的是**窗口内有没有一天真的有待办**，而不是"有没有统计行"：
+                            // 空白天也会写出一行 totalCount = 0 的统计（例如今天一条都没加），
+                            // 按"有没有行"判断会画出一张全空的图表，而不是「暂无统计数据」
+                            hasData = windowStats.any { stats -> stats.totalCount > 0 },
                             averageRate = averageRate.coerceIn(0, 100),
                             totalCompleted = totalCompleted,
                             consecutiveDays = consecutiveDays,

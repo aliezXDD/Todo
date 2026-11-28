@@ -24,7 +24,9 @@ class DeleteTodoUseCase @Inject constructor(
                 // 回收站里按今天记，还原后就是一条普通的今日待办。
                 originalDate = if (todo.isDeferred(today)) today else todo.date,
                 content = todo.content,
-                wasCompleted = todo.isCompleted
+                wasCompleted = todo.isCompleted,
+                // 截止日期一起存下来，否则"删掉再还原"就把期限永久弄丢了
+                dueDate = todo.dueDate
             )
         )
         // 变化前后的统计：预留中的待办本来就不算在任何一天里，传 before/after 只会重算真正计入的那天

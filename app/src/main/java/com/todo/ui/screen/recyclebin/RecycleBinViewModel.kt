@@ -8,8 +8,10 @@ import com.todo.domain.model.RecycleBinItem
 import com.todo.domain.usecase.RestoreRecycleBinUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -31,6 +33,10 @@ class RecycleBinViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(UiState())
     val uiState: StateFlow<UiState> = _uiState.asStateFlow()
+
+    /** 一次性提示（目前只有"原日期超出保留期，已放到今天"这一种），交给 GlassToast 显示。 */
+    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
+    val messages = _messages.asSharedFlow()
 
     init {
         observeRecycleBin()
@@ -117,7 +123,12 @@ class RecycleBinViewModel @Inject constructor(
         val selectedItems = _uiState.value.items.filter { it.id in _uiState.value.selectedIds }
         if (selectedItems.isEmpty()) return
         viewModelScope.launch {
-            restoreRecycleBinUseCase(selectedItems)
+            // 返回值 = 有几条因为"原日期超出保留期"被放到了今天：那种还原离用户的预期有偏差，
+            // 静默处理会让人以为待办凭空跑到了今天，所以踢一句提示
+            val movedToToday = restoreRecycleBinUseCase(selectedItems)
+            if (movedToToday > 0) {
+                _messages.emit("原日期超出保留期，$movedToToday 条已放到今天")
+            }
             _uiState.update {
                 it.copy(
                     isMultiSelectMode = false,
@@ -133,5 +144,6 @@ private fun RecycleBinEntity.toDomain(): RecycleBinItem = RecycleBinItem(
     originalDate = originalDate,
     content = content,
     wasCompleted = wasCompleted,
-    deletedAt = deletedAt
+    deletedAt = deletedAt,
+    dueDate = dueDate
 )
