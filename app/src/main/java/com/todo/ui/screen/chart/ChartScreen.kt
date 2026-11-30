@@ -15,9 +15,12 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.MaterialTheme
@@ -93,7 +96,15 @@ fun ChartScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 84.dp)
+                // 这一页的内容是"图表 264dp + 词云 16:9 + 2×2 卡片"，加起来在一屏偏矮的机器上放不下
+                //（360×800dp 这种 21:9 视口就会超）。原先是固定 `padding(bottom = 84.dp)` 的普通 Column：
+                // 超出的那部分直接被屏幕底边切掉，而且**没有滚动**，用户没有任何办法把最后一行卡片拿上来。
+                // 现在改成可滚动，内容再高也只是往下滑一屏。
+                .verticalScroll(rememberScrollState())
+                .padding(start = 16.dp, end = 16.dp, top = 12.dp)
+                // 底部让出系统导航栏：三键 / 手势 / 各家 ROM 的高度都不同，写死 dp 必错
+                .navigationBarsPadding()
+                .padding(bottom = 16.dp)
         ) {
             GlassCard(
                 modifier = Modifier
@@ -230,9 +241,13 @@ private fun StatsChart(
     val values = remember(sorted) {
         sorted.map { (it.completionRate * 100f).coerceIn(0f, 100f) }
     }
-    val xLabels = remember(sorted) {
+    // 横轴标签的疏密：平常每 5 天一格 + 最后一天（约 7 个）。
+    // 系统字体放大后（>1.15 倍）这一行塞不下 7 个，"11/16" 会被挤成"11/1"和"6"两行，
+    // 于是改成每 10 天一格（约 4 个）——字号不动，只是少画几条刻度。
+    val labelStride = if (LocalDensity.current.fontScale > 1.15f) 10 else 5
+    val xLabels = remember(sorted, labelStride) {
         sorted.mapIndexedNotNull { index, daily ->
-            if (index % 5 == 0 || index == sorted.lastIndex) {
+            if (index % labelStride == 0 || index == sorted.lastIndex) {
                 val parts = daily.date.split("-")
                 val month = parts.getOrNull(1)?.toIntOrNull()
                 val day = parts.getOrNull(2)?.toIntOrNull()
@@ -285,7 +300,10 @@ private fun StatsChart(
                     text = label,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.secondary,
-                    textAlign = TextAlign.Center
+                    textAlign = TextAlign.Center,
+                    // 一行放不下时宁可被裁掉也不折行：折成两行的刻度会把整条横轴撑成锯齿
+                    maxLines = 1,
+                    softWrap = false
                 )
             }
         }

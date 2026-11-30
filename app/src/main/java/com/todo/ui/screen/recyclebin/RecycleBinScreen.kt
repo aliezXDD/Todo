@@ -1,4 +1,4 @@
-﻿package com.todo.ui.screen.recyclebin
+package com.todo.ui.screen.recyclebin
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -151,6 +152,8 @@ fun RecycleBinScreen(
             NeumorphScrollFade(
                 modifier = Modifier
                     .fillMaxSize()
+                    // 让出系统导航栏：否则滚到底时最后一条会永远压在导航栏后面（那 24dp 内衬不够）
+                    .navigationBarsPadding()
                     .padding(bottom = listBottomInset)
             ) {
                 LazyColumn(
